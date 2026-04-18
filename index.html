@@ -1,0 +1,786 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>写手人格地图 | 单页测试</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: "#070A12",
+              cyber: "#ff4fd8",
+              neon: "#ff8de9",
+              holo: "#ffb8f3",
+              steel: "#0E1630",
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      :root {
+        --bg: #f6dce8;
+        --panel: rgba(255, 244, 250, 0.72);
+        --surface-2: #f7e5ee;
+        --surface-3: #f3d9e6;
+        --line: rgba(227, 93, 162, 0.5);
+        --accent: #e754a8;
+        --text: #3a2432;
+        --muted: rgba(95, 61, 81, 0.72);
+        --grid-line: rgba(131, 93, 116, 0.09);
+        --ambient-a: rgba(255, 202, 231, 0.45);
+        --ambient-b: rgba(241, 166, 209, 0.35);
+        --glow: rgba(231, 84, 168, 0.22);
+        --note: rgba(132, 63, 105, 0.6);
+      }
+
+      [data-theme="hacker"] {
+        --bg: #0d0d0d;
+        --panel: rgba(20, 20, 20, 0.92);
+        --surface-2: #171717;
+        --surface-3: #1f1f1f;
+        --line: rgba(0, 242, 255, 0.35);
+        --accent: #00f2ff;
+        --text: #e7f9fc;
+        --muted: rgba(199, 220, 224, 0.62);
+        --grid-line: rgba(255, 255, 255, 0.015);
+        --ambient-a: rgba(0, 242, 255, 0.06);
+        --ambient-b: rgba(0, 242, 255, 0.05);
+        --glow: rgba(0, 242, 255, 0.28);
+        --note: rgba(0, 242, 255, 0.48);
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        background-color: var(--bg);
+        background-image: radial-gradient(1100px 700px at 10% 4%, rgba(255, 255, 255, 0.35), transparent 60%),
+          radial-gradient(900px 560px at 90% 96%, rgba(217, 130, 176, 0.18), transparent 62%);
+        color: var(--text);
+        font-family: "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: 0.01em;
+      }
+
+      .scanlines::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 22px 22px;
+        opacity: 0.42;
+      }
+
+      .scanlines::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 10% 10%, var(--ambient-a), transparent 36%),
+          radial-gradient(circle at 85% 86%, var(--ambient-b), transparent 36%);
+        opacity: 0.45;
+      }
+
+      .font-cyber {
+        font-family: "Orbitron", "Noto Sans SC", ui-sans-serif, sans-serif;
+      }
+
+      .glow-text {
+        text-shadow: 0 0 8px var(--glow);
+      }
+
+      .pixel-border {
+        position: relative;
+        border-radius: 0;
+        border: 1px solid var(--line);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+      }
+
+      .pixel-border::before {
+        display: none;
+      }
+
+      .pixel-corners::after {
+        display: none;
+      }
+
+      .glass {
+        background: var(--panel);
+        backdrop-filter: blur(8px) saturate(105%);
+      }
+
+      @keyframes neonFlicker {
+        0% {
+          box-shadow: 0 0 0 1px rgba(255, 79, 216, 0.62), 0 0 10px rgba(255, 79, 216, 0.22);
+        }
+        22% {
+          box-shadow: 0 0 0 1px rgba(255, 79, 216, 0.42), 0 0 7px rgba(255, 79, 216, 0.16);
+        }
+        45% {
+          box-shadow: 0 0 0 1px rgba(255, 79, 216, 0.75), 0 0 14px rgba(255, 141, 233, 0.24);
+        }
+        100% {
+          box-shadow: 0 0 0 1px rgba(255, 79, 216, 0.62), 0 0 10px rgba(255, 79, 216, 0.22);
+        }
+      }
+
+      @keyframes overloadPulse {
+        0% {
+          filter: brightness(1);
+          transform: translateY(0) scale(1);
+        }
+        20% {
+          filter: brightness(1.8);
+          transform: translateY(1px) scale(0.985);
+        }
+        40% {
+          filter: brightness(2.2);
+          transform: translateY(-1px) scale(1.01);
+        }
+        60% {
+          filter: brightness(1.5);
+          transform: translateY(0) scale(0.996);
+        }
+        100% {
+          filter: brightness(1);
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .neon-hover:hover {
+        animation: neonFlicker 1.25s steps(2, end) infinite;
+      }
+
+      .overload {
+        animation: overloadPulse 160ms linear 2;
+      }
+
+      .panel {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .panel.is-hidden {
+        opacity: 0;
+        transform: translateY(16px) scale(0.985);
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+      }
+
+      .panel.entering {
+        animation: panelEnter 520ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes panelEnter {
+        0% {
+          opacity: 0;
+          transform: translateY(24px) scale(0.97);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .pixel-rule {
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(255, 79, 216, 0.7), transparent);
+        opacity: 0.8;
+      }
+
+      .tiny-muted {
+        color: var(--muted);
+        font-family: "Noto Sans SC", ui-sans-serif, sans-serif;
+        letter-spacing: 0.08em;
+      }
+
+      .magazine {
+        line-height: 1.95;
+      }
+
+      .glitch {
+        position: relative;
+      }
+
+      .glitch::before,
+      .glitch::after {
+        content: attr(data-text);
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.36;
+      }
+
+      .glitch::before {
+        color: rgba(255, 79, 216, 0.84);
+        transform: translate(1px, 0);
+        animation: glitchShift 2.2s steps(2, end) infinite;
+      }
+
+      .glitch::after {
+        color: rgba(255, 184, 243, 0.52);
+        transform: translate(-1px, 0);
+        animation: glitchShift 1.7s steps(2, end) infinite reverse;
+      }
+
+      @keyframes glitchShift {
+        0%,
+        90%,
+        100% {
+          clip-path: inset(0 0 0 0);
+          transform: translate(0, 0);
+        }
+        92% {
+          clip-path: inset(20% 0 55% 0);
+          transform: translate(-2px, 1px);
+        }
+        95% {
+          clip-path: inset(70% 0 6% 0);
+          transform: translate(2px, -1px);
+        }
+      }
+
+      .type-caret::after {
+        content: "_";
+        margin-left: 2px;
+        color: rgba(255, 79, 216, 0.95);
+        animation: blink 700ms steps(1, end) infinite;
+      }
+
+      .terminal-note {
+        position: absolute;
+        font-family: "Orbitron", "Noto Sans SC", ui-sans-serif, sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        color: var(--note);
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+
+      .theme-dot {
+        background: var(--accent);
+        box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent);
+      }
+
+      .theme-switch {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--muted);
+        letter-spacing: 0.1em;
+        min-height: 40px;
+        padding: 0.45rem 0.8rem;
+      }
+
+      .theme-switch.active {
+        color: var(--text);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+          0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
+      }
+
+      .surface-btn {
+        background: var(--surface-2);
+      }
+
+      .surface-btn:hover {
+        background: var(--surface-3);
+      }
+
+      .option-card {
+        background: var(--surface-2);
+      }
+
+      .option-card:hover {
+        background: var(--surface-3);
+      }
+
+      .tap-target {
+        min-height: 48px;
+      }
+
+      @media (max-width: 640px) {
+        .terminal-note {
+          font-size: 9px;
+          letter-spacing: 0.08em;
+        }
+
+        .glitch {
+          letter-spacing: 0.14em !important;
+        }
+
+        .theme-switch {
+          min-height: 38px;
+          padding: 0.4rem 0.65rem;
+          font-size: 9px;
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        48% {
+          opacity: 1;
+        }
+        52%,
+        100% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="scanlines">
+    <div class="min-h-screen flex items-center justify-center px-3 sm:px-5 py-6 sm:py-12">
+      <div class="w-full max-w-4xl">
+        <div class="mb-6 sm:mb-8 flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="h-2 w-2 theme-dot"></div>
+          <div class="h-2 w-2 theme-dot opacity-70"></div>
+          <div class="h-2 w-2 theme-dot opacity-40"></div>
+          <div class="flex-1 pixel-rule"></div>
+          <div class="flex items-center gap-2 mr-1 ml-auto">
+            <button id="btn-theme-barbie" type="button" class="theme-switch tap-target text-[10px] font-cyber">
+              BARBIE
+            </button>
+            <button id="btn-theme-hacker" type="button" class="theme-switch tap-target text-[10px] font-cyber">
+              HACKER
+            </button>
+          </div>
+          <div class="tiny-muted text-[10px] sm:text-[11px] w-full sm:w-auto">SYS://writer_persona_map</div>
+        </div>
+
+        <main class="pixel-border glass relative min-h-[74vh] sm:min-h-[68vh] p-4 sm:p-12 overflow-hidden">
+          <div class="terminal-note left-5 top-4">正在连接创作核心...</div>
+          <div class="terminal-note right-5 top-4 text-right">逻辑检索中...</div>
+          <div class="terminal-note left-5 bottom-4">Data Integrity: 100%</div>
+          <div class="terminal-note right-5 bottom-4 text-right">Writer Kernel: Online</div>
+          <section id="panel-home" class="panel flex min-h-[58vh] sm:min-h-[54vh] flex-col items-center justify-center text-center">
+            <h1
+              data-text="写手人格地图"
+              class="glitch font-cyber glow-text text-3xl sm:text-6xl font-extrabold tracking-[0.28em]"
+            >
+              写手人格地图
+            </h1>
+
+            <div class="mt-6 sm:mt-7 max-w-3xl tiny-muted text-[12px] sm:text-[14px] magazine text-left sm:text-center space-y-2 px-1">
+              <p>深夜，当你敲下文档里的最后一个回车，长吁一口气。</p>
+              <p>屏幕的荧光倒映在你的瞳孔里，思绪开始拉远。</p>
+              <p>你看着光标闪烁，系统提示：[正在读取创作者人格切片...]</p>
+            </div>
+
+            <div class="mt-10 sm:mt-14 flex justify-center w-full">
+              <button
+                id="btn-start"
+                class="pixel-border neon-hover tap-target font-cyber surface-btn w-full sm:w-auto px-6 sm:px-14 py-4 sm:py-5 text-[11px] sm:text-[13px] tracking-[0.16em] sm:tracking-[0.2em] glow-text transition-colors"
+                type="button"
+              >
+                [进入档案录入]
+              </button>
+            </div>
+          </section>
+
+          <section id="panel-quiz" class="panel is-hidden" aria-live="polite">
+            <div class="flex items-start justify-between gap-4">
+              <div class="max-w-[72%] sm:max-w-[78%]">
+                <div class="tiny-muted text-[11px] mb-3 tracking-[0.18em]">TEST://writer_dilemma</div>
+                <h2 id="q-title" class="font-cyber glow-text text-[16px] sm:text-[21px] font-bold leading-relaxed tracking-[0.06em] sm:tracking-[0.08em]">题目</h2>
+              </div>
+              <div class="text-right">
+                <div class="tiny-muted text-[11px]">进度</div>
+                <div class="text-[12px] sm:text-[13px] mt-2 font-cyber glow-text tracking-[0.12em]">
+                  <span id="q-progress">1</span>/<span id="q-total">3</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pixel-rule"></div>
+            <p id="q-desc" class="mt-6 sm:mt-8 tiny-muted text-[13px] sm:text-[14px] magazine">描述</p>
+            <div id="options" class="mt-7 sm:mt-10 grid gap-3 sm:gap-4"></div>
+
+            <div class="mt-10 flex items-center justify-between gap-3">
+              <button
+                id="btn-back"
+                class="pixel-border surface-btn tap-target px-5 py-3 text-[11px] tiny-muted hover:text-slate-100 transition-colors tracking-[0.12em]"
+                type="button"
+              >
+                返回
+              </button>
+              <div class="tiny-muted text-[11px] tracking-[0.14em] opacity-0 select-none">SCORE://--</div>
+            </div>
+          </section>
+
+          <section id="panel-result" class="panel is-hidden">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <div class="tiny-muted text-[11px] mb-3 tracking-[0.18em]">RESULT://persona_map</div>
+                <h2 class="font-cyber glow-text text-[18px] sm:text-[21px] font-bold tracking-[0.08em]">你的结果</h2>
+              </div>
+              <div class="text-right">
+                <div class="tiny-muted text-[11px]">总分</div>
+                <div class="text-[12px] sm:text-[13px] mt-2 font-cyber glow-text tracking-[0.14em]"><span id="score-final">0</span></div>
+              </div>
+            </div>
+
+            <div class="mt-6 pixel-rule"></div>
+
+            <div class="mt-9 grid gap-5">
+              <div class="pixel-border bg-ink/15 p-6 sm:p-7">
+                <div class="tiny-muted text-[11px] mb-3 tracking-[0.14em]">ARCHETYPE</div>
+                <div id="result-title" class="font-cyber glow-text text-[15px] sm:text-[17px] leading-relaxed tracking-[0.06em]">（占位）你的写手人格类型将显示在这里</div>
+              </div>
+              <div class="pixel-border bg-ink/15 p-6 sm:p-7">
+                <div class="tiny-muted text-[11px] mb-3 tracking-[0.14em]">INSIGHT</div>
+                <div id="result-body" class="tiny-muted text-[14px] magazine">（占位）这里将根据你的得分给出简短描述、优势与建议。</div>
+              </div>
+            </div>
+
+            <div class="mt-10 flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+              <button
+                id="btn-restart"
+                class="pixel-border neon-hover tap-target font-cyber glow-text surface-btn w-full sm:w-auto px-7 py-4 text-[11px] tracking-[0.18em] transition-colors"
+                type="button"
+              >
+                重新探索
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      const panels = {
+        home: document.getElementById("panel-home"),
+        quiz: document.getElementById("panel-quiz"),
+        result: document.getElementById("panel-result"),
+      };
+
+      const btnStart = document.getElementById("btn-start");
+      const btnBack = document.getElementById("btn-back");
+      const btnRestart = document.getElementById("btn-restart");
+      const btnThemeBarbie = document.getElementById("btn-theme-barbie");
+      const btnThemeHacker = document.getElementById("btn-theme-hacker");
+
+      const qTitle = document.getElementById("q-title");
+      const qDesc = document.getElementById("q-desc");
+      const qProgress = document.getElementById("q-progress");
+      const qTotal = document.getElementById("q-total");
+      const optionsEl = document.getElementById("options");
+
+      const scoreFinal = document.getElementById("score-final");
+      const resultTitle = document.getElementById("result-title");
+      const resultBody = document.getElementById("result-body");
+
+      const quiz = [
+        {
+          title: "你创作的开始是？",
+          desc: "第一次拿起键盘，你属于哪种起手姿势？",
+          options: [
+            { label: "从小就有表达欲和脑洞，早早就在“毛蛋”、“终点”等站开坑连载。", score: 1, trait: "poet" },
+            { label: "追文太痛苦，觉得太太写得不合胃口，干脆自己产粮喂自己。", score: 1, trait: "worker" },
+            { label: "觉得这是可以操作的副业，而自己写作也不算太拉，能跟上市场。", score: 1, trait: "tailor" },
+            { label: "觉得世上文字太贫瘠，必须亲手为荒原添上一抹高级的色彩。", score: 1, trait: "boss" },
+          ],
+        },
+        {
+          title: "面对读者的“差评报警”，你的第一反应？",
+          desc: "看到评论区起火，你最真实的反应是？",
+          options: [
+            { label: "冷笑拉黑。一个纯读文的，哪来的自信教我写逻辑？", score: 1, trait: "boss" },
+            { label: "关掉弹窗发呆，思考这个漏洞是否破坏了我的叙事美学。", score: 1, trait: "poet" },
+            { label: "迅速看风向，如果是大面积吐槽，连夜把那章重写。", score: 1, trait: "tailor" },
+            { label: "躲进被窝，反复确认自己是不是真的很烂，甚至想发微博道歉。", score: 1, trait: "worker" },
+          ],
+        },
+        {
+          title: "关于“爆款”的流量诱惑，你怎么看？",
+          desc: "热榜在眼前晃，你会怎么做？",
+          options: [
+            { label: "只要能火，我随时能按照最火的配方缝出一篇新的。", score: 1, trait: "tailor" },
+            { label: "嗤之以鼻。这种快餐文学只有没有灵魂的数据才会看。", score: 1, trait: "boss" },
+            { label: "记在心里，虽然不写，但以后产粮时可以蹭点这种“萌点”。", score: 1, trait: "worker" },
+            { label: "完全屏蔽。我的信号频率不接受这种噪音干扰。", score: 1, trait: "poet" },
+          ],
+        },
+        {
+          title: "卡文卡到怀疑人生时，你会？",
+          desc: "写不下去了，你通常怎么保命？",
+          options: [
+            { label: "发朋友圈：创作是孤独的修行，自由的表达总伴随枯竭。", score: 1, trait: "boss" },
+            { label: "打开素材包，不管逻辑，先用华丽词藻把字数凑够。", score: 1, trait: "tailor" },
+            { label: "放弃更新，去群里找同好贴贴，寻求安慰并心安理得地摆烂。", score: 1, trait: "worker" },
+            { label: "关掉显示器去散步，等待真正属于我的“信号”连接。", score: 1, trait: "poet" },
+          ],
+        },
+        {
+          title: "对待“融梗”或“裁缝”行为，你的底层逻辑？",
+          desc: "关于“借鉴”这事，你心里怎么定义？",
+          options: [
+            { label: "能缝火也是本事，网文圈的事叫资源整合，不叫偷。", score: 1, trait: "tailor" },
+            { label: "宁愿作品无人问津，也要保持血统纯正。", score: 1, trait: "poet" },
+            { label: "害怕，赶紧检查自己有没有无意中撞了别人的设定。", score: 1, trait: "worker" },
+            { label: "只要写得比原作高级，那叫“跨越时空的艺术对话”。", score: 1, trait: "boss" },
+          ],
+        },
+        {
+          title: "编辑让你“改改风格以迎合市场”，你？",
+          desc: "收到修改建议后，你会怎么回？",
+          options: [
+            { label: "表面客气，内心：他懂文学性吗？改了就俗了。", score: 1, trait: "boss" },
+            { label: "“好的老大”，反手就把主角改成最讨喜的疯批美人。", score: 1, trait: "tailor" },
+            { label: "陷入深深自责：我是不是写错了？改了后大家还会爱我的崽吗？", score: 1, trait: "worker" },
+            { label: "可以微调，但底线不动。不接受就单机，下一本再说。", score: 1, trait: "poet" },
+          ],
+        },
+        {
+          title: "如果一个年入百万但要写“无脑爽文”的机会摆在面前？",
+          desc: "钱和表达冲突时，你会怎么选？",
+          options: [
+            { label: "合同发来，明天开工。", score: 1, trait: "tailor" },
+            { label: "只要能保障基本体面，我还是想维持现在的创作深度。", score: 1, trait: "poet" },
+            { label: "谈钱太俗。当然，如果真火了，说明世界终于发现了我。", score: 1, trait: "boss" },
+            { label: "那我是不是可以辞职产粮了？但我好像写不出那么牛的东西。", score: 1, trait: "worker" },
+          ],
+        },
+        {
+          title: "当评论区出现“看不懂，求直白点”的声音？",
+          desc: "读者要求降难度，你怎么接招？",
+          options: [
+            { label: "回复：如果看不懂，建议读更适合你认知水平的口水文。", score: 1, trait: "boss" },
+            { label: "反思是不是隐喻太多，尝试在后续章节解释一下。", score: 1, trait: "poet" },
+            { label: "下一章立刻加更，并把情节推进到最直白的打脸桥段。", score: 1, trait: "tailor" },
+            { label: "紧张，感觉辜负了读者，在作话里疯狂滑跪道歉。", score: 1, trait: "worker" },
+          ],
+        },
+        {
+          title: "关于“催更”和“打赏”？",
+          desc: "被催更 + 被投喂时，你通常是哪种状态？",
+          options: [
+            { label: "打赏够，我就是打字机。我的手已准备好为资本燃烧。", score: 1, trait: "tailor" },
+            { label: "断更是一个写手的特权，这种节奏感也是作品魅力。", score: 1, trait: "boss" },
+            { label: "压力大，感觉欠了债，如果不更对不起这些读者。", score: 1, trait: "worker" },
+            { label: "感谢投喂，但我只有心情好时才能产出最高质量。", score: 1, trait: "poet" },
+          ],
+        },
+        {
+          title: "你在这个赛博时代写作的终极动力？",
+          desc: "如果只能留一个答案，你到底为何写作？",
+          options: [
+            { label: "在名为“经典”的序列里，留下一个不可替代的编号。", score: 1, trait: "poet" },
+            { label: "实现财富自由，享受翻云覆雨、操纵流量的快感。", score: 1, trait: "tailor" },
+            { label: "证明我确实高人一等，文字就是我俯视平庸世界的勋章。", score: 1, trait: "boss" },
+            { label: "在荒凉的互联网角落，和一群同样奇怪的人抱团取暖。", score: 1, trait: "worker" },
+          ],
+        },
+      ];
+
+      let state = { idx: 0, score: 0, answers: [] };
+      let typingTimer = null;
+      qTotal.textContent = String(quiz.length);
+
+      function applyTheme(theme) {
+        const nextTheme = theme === "hacker" ? "hacker" : "barbie";
+        document.documentElement.setAttribute("data-theme", nextTheme);
+        localStorage.setItem("writerTheme", nextTheme);
+
+        btnThemeBarbie.classList.toggle("active", nextTheme === "barbie");
+        btnThemeHacker.classList.toggle("active", nextTheme === "hacker");
+      }
+
+      function triggerOverload(button) {
+        button.classList.remove("overload");
+        void button.offsetWidth;
+        button.classList.add("overload");
+        setTimeout(() => button.classList.remove("overload"), 340);
+      }
+
+      function setPanel(nextKey) {
+        for (const k of Object.keys(panels)) {
+          if (k !== nextKey) panels[k].classList.add("is-hidden");
+        }
+        panels[nextKey].classList.remove("is-hidden");
+      }
+
+      function crossfadeTo(nextKey) {
+        const currentKey = Object.entries(panels).find(
+          ([, el]) => !el.classList.contains("is-hidden"),
+        )?.[0];
+
+        if (!currentKey || currentKey === nextKey) {
+          setPanel(nextKey);
+          panels[nextKey].classList.add("entering");
+          setTimeout(() => panels[nextKey].classList.remove("entering"), 560);
+          return;
+        }
+
+        panels[currentKey].classList.add("is-hidden");
+        setTimeout(() => {
+          panels[nextKey].classList.remove("is-hidden");
+          panels[nextKey].classList.add("entering");
+          setTimeout(() => panels[nextKey].classList.remove("entering"), 560);
+        }, 120);
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function typeWriter(target, text, speed = 26) {
+        if (typingTimer) clearTimeout(typingTimer);
+        target.textContent = "";
+        target.classList.add("type-caret");
+
+        let i = 0;
+        function typeChar() {
+          target.textContent = text.slice(0, i);
+          i += 1;
+          if (i <= text.length) {
+            typingTimer = setTimeout(typeChar, speed);
+          } else {
+            setTimeout(() => target.classList.remove("type-caret"), 180);
+          }
+        }
+        typeChar();
+      }
+
+      function renderQuestion() {
+        const q = quiz[state.idx];
+        qProgress.textContent = String(state.idx + 1);
+
+        typeWriter(qTitle, q.title, 20);
+        typeWriter(qDesc, q.desc, 13);
+
+        optionsEl.innerHTML = "";
+        const shuffledOptions = shuffleOptions(q.options);
+        shuffledOptions.forEach((opt, i) => {
+          const optionLetter = String.fromCharCode(65 + i);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "pixel-border neon-hover tap-target option-card text-left px-4 sm:px-6 py-4 sm:py-5 text-[12px] sm:text-[13px] leading-[1.8] sm:leading-[1.9] transition-colors";
+          btn.innerHTML =
+            `<div class="tiny-muted text-[10px] mb-2 tracking-[0.16em]">选项 ${optionLetter}</div>` +
+            `<div>${escapeHtml(opt.label)}</div>`;
+          btn.addEventListener("click", () => {
+            triggerOverload(btn);
+            setTimeout(() => chooseOption(opt), 120);
+          });
+          optionsEl.appendChild(btn);
+        });
+      }
+
+      function chooseOption(option) {
+        state.answers[state.idx] = option;
+        state.score = state.answers.reduce((a, b) => a + (b?.score || 0), 0);
+
+        if (state.idx < quiz.length - 1) {
+          state.idx += 1;
+          panels.quiz.classList.add("is-hidden");
+          setTimeout(() => {
+            renderQuestion();
+            panels.quiz.classList.remove("is-hidden");
+            panels.quiz.classList.add("entering");
+            setTimeout(() => panels.quiz.classList.remove("entering"), 560);
+          }, 210);
+        } else {
+          renderResult();
+          crossfadeTo("result");
+        }
+      }
+
+      function renderResult() {
+        scoreFinal.textContent = String(state.score);
+
+        const traitCount = state.answers.reduce(
+          (acc, ans) => {
+            if (!ans || !ans.trait) return acc;
+            acc[ans.trait] = (acc[ans.trait] || 0) + 1;
+            return acc;
+          },
+          { tailor: 0, boss: 0, poet: 0, worker: 0 },
+        );
+
+        const topTrait = Object.entries(traitCount).sort((a, b) => b[1] - a[1])[0][0];
+
+        if (topTrait === "tailor") {
+          resultTitle.textContent = "【文字裁缝】";
+          resultBody.textContent =
+            "鉴定结论：你是网文圈的顶级技工。你的大脑里装满了金榜的热梗和流量的公式。虽然作品里很难找到“你”自己，但你确实跑通了变现逻辑。只要脸皮够厚，世界就是你的裁缝铺。";
+        } else if (topTrait === "boss") {
+          resultTitle.textContent = "【精神甲方】";
+          resultBody.textContent =
+            "鉴定结论：你拥有上帝的视角和玻璃的心。你一边在高塔上俯瞰读者的平庸，一边在后台数着那几个可怜的收藏。你不是在搞文学，你是在搞“防御性写作”，以此掩盖你对流量的渴望与恐惧。";
+        } else if (topTrait === "poet") {
+          resultTitle.textContent = "【单机诗人】";
+          resultBody.textContent =
+            "鉴定结论：你是一台在真空中运行的发射器。你对“自我”的坚持到了近乎偏执的地步。虽然这种纯粹很可贵，但在这个赛博时代，不被观测到的信号，等同于不存在。";
+        } else {
+          resultTitle.textContent = "【产粮苦力】";
+          resultBody.textContent =
+            "鉴定结论：你是这个圈子里最后的“纯爱战神”。你的驱动力不是金钱而是多巴胺。虽然偶尔显得学生气且好欺负，但只有你还在为了那点朴素的欢愉而码字。";
+        }
+      }
+
+      function shuffleOptions(options) {
+        const arr = [...options];
+        for (let i = arr.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function reset() {
+        state = { idx: 0, score: 0, answers: [] };
+        renderQuestion();
+      }
+
+      btnStart.addEventListener("click", () => {
+        triggerOverload(btnStart);
+        setTimeout(() => {
+          reset();
+          crossfadeTo("quiz");
+        }, 120);
+      });
+
+      btnBack.addEventListener("click", () => {
+        triggerOverload(btnBack);
+        setTimeout(() => crossfadeTo("home"), 120);
+      });
+
+      btnRestart.addEventListener("click", () => {
+        triggerOverload(btnRestart);
+        setTimeout(() => {
+          reset();
+          crossfadeTo("quiz");
+        }, 120);
+      });
+
+      btnThemeBarbie.addEventListener("click", () => applyTheme("barbie"));
+      btnThemeHacker.addEventListener("click", () => applyTheme("hacker"));
+
+      applyTheme(localStorage.getItem("writerTheme") || "barbie");
+      setPanel("home");
+    </script>
+  </body>
+</html>
